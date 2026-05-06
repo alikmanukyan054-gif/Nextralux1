@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="theme-color" content="#07080f"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Nextralux"/>
+<link rel="manifest" id="pwaManifest"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<title>NEXTRALUX</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="gameCanvas"></canvas>
+<!-- Visual FX overlays -->
+<div id="slowVignette"></div>
+<div id="hitFlash"></div>
+<div id="shieldAura"></div>
+<div id="shieldBreakFlash"></div>
+<div id="djumpIndicator">▲ DOUBLE JUMP READY</div>
+
+<!-- LEVEL REWARD POPUP -->
+<div id="levelRewardPopup">   
+  <div class="reward-popup-card">
+    <div class="reward-popup-emoji">🎉</div>
+    <div class="reward-popup-title">NEW SKIN UNLOCKED!</div>
+    <div class="reward-popup-sub">You reached a new level!</div>
+    <div class="reward-skin-preview" id="rewardSkinPreview"></div>
+    <div class="reward-skin-name" id="rewardSkinName"></div>
+    <button class="btn-primary" id="rewardClaimBtn" style="width:100%;">AWESOME! EQUIP IT</button>
+    <button class="btn-ghost mt-8" id="rewardLaterBtn" style="width:100%;">KEEP CURRENT SKIN</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadScreen" class="screen active">
+  <div class="load-logo">NEXTRALUX</div>
+  <div style="font-family:var(--font-h);font-size:.55rem;letter-spacing:.3em;color:rgba(255,255,255,.25);margin-top:-16px;">ULTRA EDITION</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+  <div class="load-text" id="loadText">INITIALIZING...</div>
+</div>
+
+<!-- HOME -->
+<div id="homeScreen" class="screen slide-up">
+  <div class="home-bg"></div>
+  <div class="home-content">
+    <div class="logo-wrap">
+      <div class="logo-ring"></div>
+      <div class="logo-glow-bg"></div>
+      <h1 class="logo">NEXTRA <br>LUX</h1>
+      <p class="tagline">ONE TAP · INFINITE CHAOS</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><span class="stat-label" data-i18n="best">BEST</span><span class="stat-val yellow" id="homeBest">0</span></div>
+      <div class="stat-box"><span class="stat-label" data-i18n="level">LEVEL</span><span class="stat-val green" id="homeLevel">1</span></div>
+      <div class="stat-box"><span class="stat-label" data-i18n="games">GAMES</span><span class="stat-val cyan" id="homeGames">0</span></div>
+    </div>
+    <div class="coin-display">
+      <span class="coin-icon">🪙</span>
+      <span class="coin-amount" id="homeCoin">0</span>
+      <span style="font-size:.65rem;color:rgba(255,230,0,.4);font-family:var(--font-h);letter-spacing:.1em;" data-i18n="coins">COINS</span>
+    </div>
+    <div class="tap-to-play" id="tapToPlayHint">
+      <div class="tap-to-play-btn">
+        <span class="play-icon">▶</span>
+        <span class="play-txt" data-i18n="tapToPlay">TAP SCREEN TO PLAY</span>
+      </div>
+    </div>
+    <div class="nav-grid">
+      <button class="nav-btn cyan-btn" id="navShop"><span class="icon">🛒</span><span data-i18n="shop">SHOP</span></button>
+      <button class="nav-btn pink-btn" id="navAch"><span class="icon">🏆</span><span data-i18n="achievements">ACHIEVEMENTS</span></button>
+      <button class="nav-btn yellow-btn" id="navLB"><span class="icon">📊</span><span data-i18n="leaderboard">LEADERBOARD</span></button>
+      <button class="nav-btn green-btn" id="navSettings"><span class="icon">⚙️</span><span data-i18n="settings">SETTINGS</span></button>
+    </div>
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-label">
+        <span id="xpLevelLabel">LEVEL 1</span>
+        <span id="xpAmountLabel">0 / 100 XP</span>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="gameScreen" class="screen">
+  <div id="hud">
+    <div class="hud-block">
+      <span class="hud-lbl" data-i18n="score">SCORE</span>
+      <span id="hudScore">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-lbl" data-i18n="best">BEST</span>
+      <span id="hudBest">0</span>
+    </div>
+    <div class="hud-block hud-coins-wrap">
+      <span style="font-size:.9rem;">🪙</span>
+      <span id="hudCoins">0</span>
+    </div>
+    <div id="hudRight">
+      <div id="powerupBar"></div>
+      <button id="pauseBtn" title="Pause">⏸</button>
+    </div>
+  </div>
+  <div id="streakBadge" class="hidden"><span id="streakText">x5 COMBO!</span></div>
+  <div id="pauseOverlay" class="hidden">
+    <div class="pause-card">
+      <div class="pause-title">⏸ <span data-i18n="paused">PAUSED</span></div>
+      <div class="pause-btns">
+        <button class="btn-primary" id="resumeBtn"><span data-i18n="resume">▶ RESUME</span></button>
+        <button class="btn-primary" id="pauseShopBtn" style="background:linear-gradient(135deg,#ffe600,#ff8800);box-shadow:0 0 24px rgba(255,230,0,.4),0 4px 20px rgba(0,0,0,.4);">🛒 SHOP</button>
+        <button class="btn-ghost" id="pauseMenuBtn"><span data-i18n="mainMenu">☰ MAIN MENU</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- GAME OVER -->
+<div id="gameOverScreen" class="screen">
+  <div class="over-card">
+    <div id="overTitle" data-i18n="gameOver">GAME OVER</div>
+    <div class="score-row">
+      <div class="score-col"><span class="score-label" data-i18n="score">SCORE</span><span class="score-val cyan" id="overScore">0</span></div>
+      <div class="score-col"><span class="score-label" data-i18n="best">BEST</span><span class="score-val yellow" id="overBest">0</span></div>
+    </div>
+    <div class="coins-earned" id="coinsEarned">🪙 +0 COINS EARNED</div>
+    <div class="new-best-badge hidden" id="newBestBadge">🏆 NEW RECORD!</div>
+    <div class="over-btns">
+      <button class="btn-primary pink" id="restartBtn"><span data-i18n="playAgain">↺ PLAY AGAIN</span></button>
+      <button class="btn-primary" id="gameOverShopBtn" style="background:linear-gradient(135deg,#ffe600,#ff8800);box-shadow:0 0 24px rgba(255,230,0,.4),0 4px 20px rgba(0,0,0,.4);">🛒 SHOP</button>
+      <button class="btn-ghost" id="menuBtn"><span data-i18n="mainMenu">☰ MAIN MENU</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- TUTORIAL -->
+<div id="tutorialOverlay" class="hidden">
+  <div class="tut-icon">👆</div>
+  <div class="tut-title">HOW TO PLAY</div>
+  <div class="tut-text">Tap to jump. Double-tap for double jump! Dodge neon pillars and survive!</div>
+  <div class="tut-tap">TAP TO START →</div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdownOverlay" class="hidden">
+  <div id="countdownNum">3</div>
+</div>
+
+<!-- IN-GAME POWERUP QUICK-USE BAR -->
+<div id="puDrawer">
+  <button id="puDrawerToggle" title="Powerups">⚡<span id="puBadge" style="display:none">0</span></button>
+  <div id="puDrawerPanel" class="hidden"></div>
+</div>
+
+<!-- PERF INDICATOR -->
+<div id="perfIndicator">60 FPS</div>
+
+<!-- FULLSCREEN BTN -->
+
+
+<!-- ═══════════════ SETTINGS (FULLSCREEN TABBED, NO SCROLL) ═══════════════ -->
+<div id="settingsModal" class="hidden">
+  <div class="settings-header">
+    <div class="settings-header-title">⚙️ <span data-i18n="settings">SETTINGS</span></div>
+    <button class="settings-close-btn" id="settingsDoneBtn">✕</button>
+  </div>
+  <!-- Tab buttons -->
+  <div class="settings-tabs">
+    <button class="tab-btn active" data-tab="audio"><span class="tab-icon">🔊</span><span>AUDIO</span></button>
+    <button class="tab-btn" data-tab="gameplay"><span class="tab-icon">🎮</span><span>GAME</span></button>
+    <button class="tab-btn" data-tab="display"><span class="tab-icon">🎨</span><span>DISPLAY</span></button>
+    <button class="tab-btn" data-tab="account"><span class="tab-icon">👤</span><span>ACCOUNT</span></button>
+  </div>
+  <!-- Tab: AUDIO -->
+  <div class="settings-body">
+    <div class="settings-tab-content active" id="tab-audio">
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Music</div><div class="srow-desc">Background soundtrack</div></div>
+        <label class="toggle"><input type="checkbox" id="setMusic" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Sound FX</div><div class="srow-desc">Game sound effects</div></div>
+        <label class="toggle"><input type="checkbox" id="setSFX" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Volume</div></div>
+        <div class="slider-wrap"><input type="range" id="setVol" min="0" max="100" value="70"/><span class="slider-val" id="setVolVal">70</span></div>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Track</div><div class="srow-desc">Background music style</div></div>
+        <select class="styled-select" id="setTrack">
+          <option value="synth">Synthwave</option>
+          <option value="cyber">Cyberpunk</option>
+          <option value="rave">Rave</option>
+          <option value="ambient">Ambient</option>
+        </select>
+      </div>
+    </div>
+    <!-- Tab: GAMEPLAY -->
+    <div class="settings-tab-content" id="tab-gameplay">
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name" data-i18n="language">Language</div><div class="srow-desc" data-i18n="languageDesc">Interface language</div></div>
+        <select class="styled-select" id="setLang">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="am">Հայերեն</option>
+        </select>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Difficulty</div><div class="srow-desc">Game challenge level</div></div>
+        <select class="styled-select" id="setDiff">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+          <option value="insane">Insane</option>
+        </select>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Vibration</div><div class="srow-desc">Haptic feedback</div></div>
+        <label class="toggle"><input type="checkbox" id="setVibration" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Performance Mode</div><div class="srow-desc">Reduce effects for FPS</div></div>
+        <label class="toggle"><input type="checkbox" id="setPerfMode"/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Show FPS</div><div class="srow-desc">Display frame rate</div></div>
+        <label class="toggle"><input type="checkbox" id="setShowFPS"/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+      </div>
+    </div>
+    <!-- Tab: DISPLAY -->
+    <div class="settings-tab-content" id="tab-display">
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Theme</div></div>
+        <select class="styled-select" id="setTheme">
+          <option value="cyber">Cyberpunk</option>
+          <option value="neon">Neon Pink</option>
+          <option value="forest">Neon Forest</option>
+          <option value="solar">Solar Flare</option>
+        </select>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Resolution Scale</div><div class="srow-desc">Lower = better FPS</div></div>
+        <div class="slider-wrap"><input type="range" id="setResScale" min="50" max="100" value="100" step="25"/><span class="slider-val" id="setResScaleVal">100%</span></div>
+      </div>
+    </div>
+    <!-- Tab: ACCOUNT -->
+    <div class="settings-tab-content" id="tab-account">
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Reset Progress</div><div class="srow-desc">Clear all save data</div></div>
+        <button class="btn-ghost" style="width:auto;padding:8px 16px;font-size:.65rem;" id="resetBtn">RESET</button>
+      </div>
+      <div class="srow">
+        <div class="srow-info"><div class="srow-name">Daily Coins</div><div class="srow-desc">Check daily reward</div></div>
+        <button class="btn-ghost" style="width:auto;padding:8px 16px;font-size:.65rem;" id="openDailyBtn">CLAIM</button>
+      </div>
+      <div class="version-info">NEXTRALUX</div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="shopModal" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🛒 <span data-i18n="shop">SHOP</span></div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div class="coin-display" style="display:inline-flex;"><span class="coin-icon">🪙</span><span class="coin-amount" id="shopCoin">0</span></div>
+    </div>
+    <div style="font-family:var(--font-h);font-size:.55rem;letter-spacing:.2em;color:rgba(255,255,255,.3);margin-bottom:12px;">POWERUPS</div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div style="font-family:var(--font-h);font-size:.55rem;letter-spacing:.2em;color:rgba(255,255,255,.3);margin:18px 0 12px;">UPGRADES</div>
+    <div class="shop-grid" id="upgradeGrid"></div>
+    <div style="font-family:var(--font-h);font-size:.55rem;letter-spacing:.2em;color:rgba(255,255,255,.3);margin:18px 0 12px;">🎨 SKINS</div>
+    <div id="shopSkinsList"></div>
+    <button class="btn-ghost mt-12" id="shopCloseBtn">CLOSE</button>
+  </div>
+</div>
+
+<!-- ACHIEVEMENTS -->
+<div id="achModal" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🏆 <span data-i18n="achievements">ACHIEVEMENTS</span></div>
+    <div class="achievement-list" id="achList"></div>
+    <button class="btn-ghost mt-12" id="achCloseBtn">CLOSE</button>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="lbModal" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📊 <span data-i18n="leaderboard">LEADERBOARD</span></div>
+    <div style="font-family:var(--font-h);font-size:.5rem;letter-spacing:.2em;color:rgba(255,255,255,.2);text-align:center;margin-bottom:14px;">GLOBAL · ALL TIME</div>
+    <div class="lb-list" id="lbList"></div>
+    <button class="btn-ghost mt-12" id="lbCloseBtn">CLOSE</button>
+  </div>
+</div>
+
+<!-- DAILY REWARD -->
+<div id="dailyModal" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎁 <span data-i18n="dailyReward">DAILY REWARD</span></div>
+    <div style="font-size:.9rem;color:rgba(255,255,255,.45);text-align:center;margin-bottom:16px;">Come back every day for bigger rewards!</div>
+    <div class="reward-days" id="rewardDays"></div>
+    <button class="btn-primary claim-btn" id="claimBtn">CLAIM TODAY'S REWARD</button>
+    <button class="btn-ghost mt-8" id="dailyLaterBtn">LATER</button>
+  </div>
+</div>
+
+<!-- RATE US -->
+<div id="rateModal" class="modal-overlay hidden">
+  <div class="modal-panel" style="text-align:center;">
+    <div class="modal-handle"></div>
+    <div style="font-size:3rem;margin-bottom:8px;">⭐</div>
+    <div class="modal-title">ENJOYING THE GAME?</div>
+    <div style="font-size:.9rem;color:rgba(255,255,255,.45);margin-bottom:8px;">Your review helps us grow!</div>
+    <div class="stars" id="rateStars">
+      <span class="star" data-v="1">★</span><span class="star" data-v="2">★</span>
+      <span class="star" data-v="3">★</span><span class="star" data-v="4">★</span><span class="star" data-v="5">★</span>
+    </div>
+    <button class="btn-primary mt-8" id="rateSubmitBtn">RATE ON PLAY STORE</button>
+    <button class="btn-ghost mt-8" id="rateNotNowBtn">NOT NOW</button>
+  </div>
+</div>
+
+<!-- SKIN SELECTOR -->
+<div id="skinModal" class="modal-overlay hidden">
+  <div class="modal-panel">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎨 <span data-i18n="skins">SKINS</span></div>
+    <div class="skin-grid" id="skinGrid"></div>
+    <button class="btn-ghost mt-12" id="skinDoneBtn">DONE</button>
+  </div>
+</div>
+
+<!-- PWA INSTALL BANNER -->
+<div id="installBanner">
+  <div class="ib-icon">🎮</div>
+  <div class="ib-text">
+    <div class="ib-title">INSTALL NEXTRALUX</div>
+    <div class="ib-sub">Play offline, anytime!</div>
+  </div>
+  <button class="ib-btn" id="installBtn">INSTALL</button>
+  <button class="ib-close" id="installClose">✕</button>
+</div>
+
+<div id="toast"></div>
+<script src="script.js"></script>
+</body>
+</html>
